@@ -1,0 +1,40 @@
+version: '3.9'
+
+services:
+  db:
+    image: postgres:14
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: apppassword
+      POSTGRES_DB: support_tickets
+    ports:
+      - '5432:5432'
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      - db
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://appuser:apppassword@db:5432/support_tickets
+      JWT_ACCESS_SECRET: 'change-this-access-secret-to-a-long-random-value'
+      JWT_REFRESH_SECRET: 'change-this-refresh-secret-to-a-long-random-value'
+      JWT_ACCESS_EXPIRES_IN: '15m'
+      JWT_REFRESH_EXPIRES_IN: '7d'
+      BCRYPT_ROUNDS: '10'
+    ports:
+      - '3000:3000'
+    command: >
+      sh -c "
+        npx prisma migrate deploy &&
+        npm run prisma:seed &&
+        npm run start
+      "
+
+volumes:
+  db_data:
+
+
